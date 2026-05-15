@@ -30,7 +30,7 @@ public static class TemplatesCommand
             return;
         }
 
-        Console.WriteLine("📦 Stacks disponibles:\n");
+        Console.WriteLine(" Stacks disponibles:\n");
         Console.WriteLine($"  {"Stack",-10} {"Tecnologías",-40} Descripción");
         Console.WriteLine($"  {new string('-', 80)}");
         foreach (var (stack, tech, desc) in Stacks)

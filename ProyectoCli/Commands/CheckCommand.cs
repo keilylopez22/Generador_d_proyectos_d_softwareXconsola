@@ -24,7 +24,7 @@ public static class CheckCommand
             return;
         }
 
-        Console.WriteLine($"🔍 Validando '{archivo.Name}'...");
+        Console.WriteLine($" Validando '{archivo.Name}'...");
 
         // TODO: invocar Lexer → Parser → Semántica (sin generación)
         Console.ForegroundColor = ConsoleColor.Yellow;

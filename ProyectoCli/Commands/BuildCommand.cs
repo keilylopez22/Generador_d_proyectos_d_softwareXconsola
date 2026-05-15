@@ -30,7 +30,7 @@ public static class BuildCommand
         }
 
         string destino = string.IsNullOrEmpty(output) ? Directory.GetCurrentDirectory() : output;
-        Console.WriteLine($"⚙️  Compilando '{archivo.Name}' → '{destino}'");
+        Console.WriteLine($"  Compilando '{archivo.Name}' → '{destino}'");
 
         // TODO: invocar Lexer → Parser → Semántica → Generación
         Console.ForegroundColor = ConsoleColor.Yellow;

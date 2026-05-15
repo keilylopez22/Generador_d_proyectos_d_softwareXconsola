@@ -44,7 +44,7 @@ public static class InitCommand
         string fileName = $"{name.ToLower().Replace(" ", "_")}.scf";
         File.WriteAllText(fileName, scf);
 
-        Console.WriteLine($"\n✅ Archivo '{fileName}' generado exitosamente.");
+        Console.WriteLine($"\n Archivo '{fileName}' generado exitosamente.");
         Console.WriteLine($"   Siguiente paso: Shingeki_nK build {fileName}");
     }
 
