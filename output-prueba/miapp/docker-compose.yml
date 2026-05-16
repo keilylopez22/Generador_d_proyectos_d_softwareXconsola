@@ -1,0 +1,11 @@
+﻿# docker-compose.yml — generado por Shingeki_nK
+version: "3.9"
+
+services:
+  miapp:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - ENV=development
+    restart: unless-stopped
