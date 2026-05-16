@@ -1,4 +1,6 @@
 using System.CommandLine;
+using ProyectoCli.Compiler;
+
 
 namespace ProyectoCli.Commands;
 
@@ -32,7 +34,19 @@ public static class BuildCommand
         string destino = string.IsNullOrEmpty(output) ? Directory.GetCurrentDirectory() : output;
         Console.WriteLine($"  Compilando '{archivo.Name}' → '{destino}'");
 
-        // TODO: invocar Lexer → Parser → Semántica → Generación
+        string codigoFuente = File.ReadAllText(archivo.FullName);
+
+        var lexer = new ProyectoCli.Compiler.Lexer(codigoFuente);
+        var tokens = lexer.Tokenize();
+
+        if (tokens == null)
+        {
+            Console.ForegroundColor = ConsoleColor.Red;
+            Console.WriteLine("[Compilación Abortada] Se encontraron errores léxicos en el archivo.");
+            Console.ResetColor();
+            return; 
+        }
+            // TODO: invocar Lexer → Parser → Semántica → Generación
         Console.ForegroundColor = ConsoleColor.Yellow;
         Console.WriteLine("[build] Compilador pendiente de implementación.");
         Console.ResetColor();

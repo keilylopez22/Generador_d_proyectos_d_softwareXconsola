@@ -1,4 +1,5 @@
 using System.CommandLine;
+using ProyectoCli.Compiler;
 
 namespace ProyectoCli.Commands;
 
@@ -24,11 +25,27 @@ public static class CheckCommand
             return;
         }
 
+        
         Console.WriteLine($" Validando '{archivo.Name}'...");
+
+        string codigoFuente = File.ReadAllText(archivo.FullName);
+        //texto a lexer
+        var lexer = new ProyectoCli.Compiler.Lexer(codigoFuente);
+
+        var tokens = lexer.Tokenize();
+
+        if (tokens == null)
+            {
+                return; 
+            }
 
         // TODO: invocar Lexer → Parser → Semántica (sin generación)
         Console.ForegroundColor = ConsoleColor.Yellow;
-        Console.WriteLine("[check] Validador pendiente de implementación.");
         Console.ResetColor();
+       
+        foreach (var token in tokens)
+        {
+            Console.WriteLine($"  {token}");
+        }
     }
 }
