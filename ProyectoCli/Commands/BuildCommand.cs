@@ -46,9 +46,8 @@ public static class BuildCommand
             Console.ResetColor();
             return; 
         }
-            // TODO: invocar Lexer → Parser → Semántica → Generación
-        Console.ForegroundColor = ConsoleColor.Yellow;
-        Console.WriteLine("[build] Compilador pendiente de implementación.");
+        Console.ForegroundColor = ConsoleColor.Green;
+        Console.WriteLine($"✅ Análisis léxico completado. {tokens.Count} tokens encontrados.");
         Console.ResetColor();
     }
 }

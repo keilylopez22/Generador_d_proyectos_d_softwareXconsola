@@ -39,10 +39,6 @@ public static class CheckCommand
                 return; 
             }
 
-        // TODO: invocar Lexer → Parser → Semántica (sin generación)
-        Console.ForegroundColor = ConsoleColor.Yellow;
-        Console.ResetColor();
-       
         foreach (var token in tokens)
         {
             Console.WriteLine($"  {token}");
