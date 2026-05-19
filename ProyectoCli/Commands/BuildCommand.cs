@@ -40,11 +40,35 @@ public static class BuildCommand
         // (implementadas por el resto del equipo; aquí se obtiene el
         //  ProjectConfig ya validado. Mientras no estén integradas,
         //  ScfParser hace un parsing directo del .scf para pruebas.)
-        ProjectConfig? config;
+        ProjectConfig? config = new ProjectConfig();
         try
         {
             string source = File.ReadAllText(archivo.FullName);
-            config = ScfParser.Parse(source, archivo.Name);
+            
+            // 1. Ejecutar Lexer real
+            var lexer = new ProyectoCli.Compiler.Lexer(source);
+            var tokens = lexer.Tokenize();
+            if (tokens == null) return; // Error léxico ya reportado
+
+            // 2. Ejecutar Parser real
+            var parser = new ProyectoCli.Compiler.Parser(tokens);
+            var ast = parser.Parse();
+
+            config.Name = ast.Name;
+            config.Type = ast.Type;
+            config.Version = ast.Version;
+            if (ast.Service != null)
+            {
+                config.Port = ast.Service.Port;
+                config.Docker = ast.Service.Docker;
+            }
+            if (ast.Dependencies != null)
+            {
+                foreach (var dep in ast.Dependencies.Items)
+                {
+                    config.Dependencies.Add((dep.Key, dep.Value));
+                }
+            }
         }
         catch (Exception ex)
         {

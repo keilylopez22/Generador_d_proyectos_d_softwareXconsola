@@ -4,7 +4,7 @@ from fastapi import FastAPI
 app = FastAPI(title="MiApp", version="1.0")
 
 
-@app.get("/")\
+@app.get("/")
 def root():
     return {"message": "Hola desde MiApp"}
 

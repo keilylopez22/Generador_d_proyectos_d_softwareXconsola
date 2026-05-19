@@ -43,5 +43,21 @@ public static class CheckCommand
         {
             Console.WriteLine($"  {token}");
         }
+        //Validación Sintáctica con Parser
+        try
+        {
+            var parser = new Parser(tokens);
+            var ast = parser.Parse(); // Genera tu árbol estructurado
+
+            Console.ForegroundColor = ConsoleColor.Green;
+            Console.WriteLine("\n[Éxito] Análisis Sintáctico (Parser) completado sin errores.");
+            Console.ResetColor();
+        }
+        catch (Exception ex)
+        {
+            Console.ForegroundColor = ConsoleColor.Red;
+            Console.WriteLine($"\n{ex.Message}"); // Imprime el error sintáctico con línea y columna
+            Console.ResetColor();
+        }
     }
 }

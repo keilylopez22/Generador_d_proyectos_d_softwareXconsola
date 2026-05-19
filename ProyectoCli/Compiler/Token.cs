@@ -2,7 +2,7 @@ namespace ProyectoCli.Compiler;
 
 public enum TokenType
 {
-    Project, Dependencies, Structure, Folder, Service, Type, Version, Port, Docker,
+    Project, Dependencies, Structure, Folder, File, Service, Type, Version, Port, Docker,
     
     OpenBrace,    
     CloseBrace,   

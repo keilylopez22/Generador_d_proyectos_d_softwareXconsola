@@ -17,6 +17,7 @@ public class Lexer
         { "dependencies", TokenType.Dependencies },
         { "structure", TokenType.Structure },
         { "folder", TokenType.Folder },
+        { "file", TokenType.File },
         { "service", TokenType.Service },
         { "type", TokenType.Type },
         { "version", TokenType.Version },
