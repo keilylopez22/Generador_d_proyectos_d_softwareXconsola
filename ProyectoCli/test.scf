@@ -1,0 +1,20 @@
+project "MiProyectoGamer" {
+    type: fastapi
+    version: "1.0"
+
+    dependencies {
+        sqlalchemy: "^2.0"
+        fastapi: "latest"
+    }
+
+    structure {
+        folder "src" {
+            file "main.py"
+        }
+    }
+
+    service {
+        port: 8000
+        docker: true
+    }
+}
