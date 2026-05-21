@@ -1,5 +1,7 @@
 using System.CommandLine;
 using ProyectoCli.Compiler;
+using System.IO;
+using System.Linq;
 
 namespace ProyectoCli.Commands;
 
@@ -51,6 +53,24 @@ public static class CheckCommand
 
             Console.ForegroundColor = ConsoleColor.Green;
             Console.WriteLine("\n[Éxito] Análisis Sintáctico (Parser) completado sin errores.");
+            Console.ResetColor();
+
+            var semanticAnalyzer = new SemanticAnalyzer();
+            var errorSemanticos = semanticAnalyzer.Analyze(ast);
+
+            if(errorSemanticos.Any())
+            {
+                Console.ForegroundColor = ConsoleColor.Yellow;
+                Console.WriteLine($"\n[Fallo] Se encontraron {errorSemanticos.Count} errores semánticos:");
+                foreach (var error in errorSemanticos)
+                {
+                    Console.WriteLine($" {error}");
+                }
+                Console.ResetColor();
+                return;
+            }
+            Console.ForegroundColor = ConsoleColor.Green;
+            Console.WriteLine("[Éxito] Análisis Semántico completado sin errores.");
             Console.ResetColor();
         }
         catch (Exception ex)
