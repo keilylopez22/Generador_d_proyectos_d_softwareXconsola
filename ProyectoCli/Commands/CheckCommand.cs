@@ -72,6 +72,23 @@ public static class CheckCommand
             Console.ForegroundColor = ConsoleColor.Green;
             Console.WriteLine("[Éxito] Análisis Semántico completado sin errores.");
             Console.ResetColor();
+
+            //optimizacion
+            Console.WriteLine("\n Ecutando optimizaciones del AST...");
+            var optimizer = new AstOptimizer();
+            var reporteOpt = optimizer.Optimize(ast);
+
+            Console.ForegroundColor = ConsoleColor.Cyan;
+            Console.WriteLine($"\n[Métricas de Optimización]:");
+            Console.WriteLine($"  * Nodos del AST originales: {reporteOpt.NodosTotalesAntes}");
+            Console.WriteLine($"  * Carpetas vacías eliminadas (Poda): {reporteOpt.CarpetasEliminadas}");
+            Console.WriteLine($"  * Dependencias Duplicadas:     {reporteOpt.DependenciasDuplicadasFusionadas} fusionadas");
+            Console.WriteLine($"  * Archivos Basura (.txt/.log):  {reporteOpt.ArchivosBasuraEliminados} removidos del AST");
+            Console.WriteLine($"  * Nodos del AST final: {reporteOpt.NodosTotalesDespues}");
+            double porcentajeReduccion = (1 - (double)reporteOpt.NodosTotalesDespues / reporteOpt.NodosTotalesAntes) * 100;
+            Console.WriteLine($"  * Reducción de Complejidad:    {porcentajeReduccion:0.##}% del árbol optimizado en memoria");
+            Console.ResetColor();
+            Console.WriteLine("\n[Listo] Árbol de sintaxis preparado para la generación de código.");
         }
         catch (Exception ex)
         {
