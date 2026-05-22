@@ -212,3 +212,37 @@ mi-app/
 ├── Dockerfile
 └── docker-compose.yml
 ```
+
+---
+
+## Catálogo de Plantillas
+
+El comando `templates` permite explorar los stacks disponibles antes de crear un proyecto.
+
+### Listar todos los stacks
+
+```bash
+Shingeki_nK templates --list
+```
+
+Muestra una tabla con el nombre, tecnologías, puerto base y descripción de cada plantilla.
+
+### Ver detalles de un stack
+
+```bash
+Shingeki_nK templates --info fastapi
+Shingeki_nK templates --info react
+Shingeki_nK templates --info dotnet
+Shingeki_nK templates --info docker
+```
+
+Muestra las carpetas y archivos que se generarán, el puerto por defecto y un ejemplo de uso.
+
+### Plantillas disponibles
+
+| Stack | Tecnologías | Puerto |
+|---|---|---|
+| `fastapi` | Python 3.12, FastAPI, SQLAlchemy, Uvicorn | 8000 |
+| `react` | React 18, Bootstrap 5, Node.js | 3000 |
+| `dotnet` | ASP.NET Core 8, C#, OpenAPI/Swagger | 5000 |
+| `docker` | Docker, docker-compose | 80 |
