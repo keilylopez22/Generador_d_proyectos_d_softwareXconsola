@@ -159,33 +159,57 @@ public static class CodeGenerator
 
     private static void GeneratePackageJson(ProjectConfig config, string root)
     {
-        var deps = new StringBuilder();
-        deps.AppendLine("    \"react\": \"^18.2.0\",");
-        deps.AppendLine("    \"react-dom\": \"^18.2.0\",");
-        deps.AppendLine("    \"bootstrap\": \"^5.3.0\"");
+        var deps = new Dictionary<string, string>
+        {
+            ["react"]     = "^18.2.0",
+            ["react-dom"] = "^18.2.0",
+            ["bootstrap"] = "^5.3.0"
+        };
 
         foreach (var (pkg, ver) in config.Dependencies)
         {
-            if (pkg is "react" or "react-dom" or "bootstrap") continue;
-            string v = string.IsNullOrEmpty(ver) || ver == "latest" ? "*" : ver;
-            deps.AppendLine($"    ,\"{pkg}\": \"{v}\"");
+            if (deps.ContainsKey(pkg)) continue;
+            deps[pkg] = string.IsNullOrEmpty(ver) || ver == "latest" ? "*" : ver;
         }
 
+        var devDeps = new Dictionary<string, string>
+        {
+            ["vite"]                  = "^5.2.0",
+            ["@vitejs/plugin-react"]  = "^4.2.0"
+        };
+
+        string depsJson    = string.Join(",\n", deps.Select(kv    => $"    \"{kv.Key}\": \"{kv.Value}\""));
+        string devDepsJson = string.Join(",\n", devDeps.Select(kv => $"    \"{kv.Key}\": \"{kv.Value}\""));
+
         string json =
-            $@"{{
-  ""name"": ""{SanitizeName(config.Name)}"",
-  ""version"": ""{config.Version}"",
-  ""private"": true,
-  ""dependencies"": {{
-{deps}  }},
-  ""scripts"": {{
-    ""start"": ""react-scripts start"",
-    ""build"": ""react-scripts build""
-  }}
-}}
-";
+            "{\n" +
+            $"  \"name\": \"{SanitizeName(config.Name)}\",\n" +
+            $"  \"version\": \"{config.Version}\",\n" +
+            "  \"private\": true,\n" +
+            "  \"dependencies\": {\n" +
+            depsJson + "\n" +
+            "  },\n" +
+            "  \"devDependencies\": {\n" +
+            devDepsJson + "\n" +
+            "  },\n" +
+            "  \"scripts\": {\n" +
+            "    \"dev\": \"vite\",\n" +
+            "    \"build\": \"vite build\",\n" +
+            "    \"preview\": \"vite preview\"\n" +
+            "  }\n" +
+            "}\n";
+
         WriteFile(Path.Combine(root, "package.json"), json);
+        WriteFile(Path.Combine(root, "vite.config.js"), BuildViteConfig());
     }
+
+    private static string BuildViteConfig() =>
+        "import { defineConfig } from 'vite';\n" +
+        "import react from '@vitejs/plugin-react';\n" +
+        "\n" +
+        "export default defineConfig({\n" +
+        "  plugins: [react()],\n" +
+        "});\n";
 
     private static void GenerateCsproj(ProjectConfig config, string root)
     {
@@ -362,19 +386,18 @@ CMD [""uvicorn"", ""main:app"", ""--host"", ""0.0.0.0"", ""--port"", ""{c.Port}"
 ";
 
     private static string BuildDockerfileReact(ProjectConfig c) =>
-        $@"# Dockerfile — generado por Shingeki_nK
-FROM node:20-alpine AS build
-WORKDIR /app
-COPY package*.json ./
-RUN npm ci
-COPY . .
-RUN npm run build
-
-FROM nginx:alpine
-COPY --from=build /app/build /usr/share/nginx/html
-EXPOSE {c.Port}
-CMD [""nginx"", ""-g"", ""daemon off;""]
-";
+"# Dockerfile — generado por Shingeki_nK\n" +
+"FROM node:20-alpine AS build\n" +
+"WORKDIR /app\n" +
+"COPY package*.json ./\n" +
+"RUN npm ci\n" +
+"COPY . .\n" +
+"RUN npm run build\n" +
+"\n" +
+"FROM nginx:alpine\n" +
+"COPY --from=build /app/dist /usr/share/nginx/html\n" +
+$"EXPOSE {c.Port}\n" +
+"CMD [\"nginx\", \"-g\", \"daemon off;\"]\n";
 
     private static string BuildDockerfileDotnet(ProjectConfig c) =>
         $@"# Dockerfile — generado por Shingeki_nK
