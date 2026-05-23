@@ -255,22 +255,24 @@ public static class CodeGenerator
         }
     }
 
-    private static string BuildFastapiMain(ProjectConfig config) =>
-        $@"# main.py — generado por Shingeki_nK
-from fastapi import FastAPI
-
-app = FastAPI(title=""{config.Name}"", version=""{config.Version}"")
-
-
-@app.get(""/"")\
-def root():
-    return {{""message"": ""Hola desde {config.Name}""}}
-
-
-if __name__ == ""__main__"":
-    import uvicorn
-    uvicorn.run(""main:app"", host=""0.0.0.0"", port={config.Port}, reload=True)
-";
+    private static string BuildFastapiMain(ProjectConfig config)
+    {
+        return
+"# main.py — generado por Shingeki_nK\n" +
+"from fastapi import FastAPI\n" +
+"\n" +
+$"app = FastAPI(title=\"{config.Name}\", version=\"{config.Version}\")\n" +
+"\n" +
+"\n" +
+"@app.get(\"/\")\n" +
+"def root():\n" +
+$"    return {{\"message\": \"Hola desde {config.Name}\"}}\n" +
+"\n" +
+"\n" +
+"if __name__ == \"__main__\":\n" +
+"    import uvicorn\n" +
+$"    uvicorn.run(\"main:app\", host=\"0.0.0.0\", port={config.Port}, reload=True)\n";
+    }
 
     private static string BuildReactApp(ProjectConfig config) =>
         $@"// App.jsx — generado por Shingeki_nK
