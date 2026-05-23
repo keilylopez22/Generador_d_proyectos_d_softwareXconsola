@@ -1,0 +1,25 @@
+project "MiAPI" {
+    type: fastapi
+    version: "1.0"
+    dependencies {
+        fastapi:"^0.110"
+        sqlalchemy:"^2.0"
+        uvicorn:"latest"
+    }
+    structure {
+        folder "src" {
+            file "main.py"
+            file "models.py"
+            folder "routes" {
+                file "users.py"
+            }
+        }
+        folder "tests" {
+            file "test_main.py"
+        }
+    }
+    service {
+        port: 8000
+        docker: true
+    }
+}

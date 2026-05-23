@@ -36,10 +36,7 @@ public static class BuildCommand
 
         Console.WriteLine($"\n  Compilando '{archivo.Name}' → '{destino}'");
 
-        // ── Fases 1-3: Lexer → Parser → Semántica ──────────────────
-        // (implementadas por el resto del equipo; aquí se obtiene el
-        //  ProjectConfig ya validado. Mientras no estén integradas,
-        //  ScfParser hace un parsing directo del .scf para pruebas.)
+
         ProjectConfig? config = new ProjectConfig();
         try
         {
@@ -69,6 +66,10 @@ public static class BuildCommand
                     config.Dependencies.Add((dep.Key, dep.Value));
                 }
             }
+            if (ast.Structure != null)
+            {
+                config.Folders = MapStructure(ast.Structure.Elements);
+            }
         }
         catch (Exception ex)
         {
@@ -78,16 +79,33 @@ public static class BuildCommand
             return;
         }
 
-        // ── Fase 4: Generación de Código ────────────────────────────
+        
         CodeGenerator.Generate(config, destino);
+    }
+
+    private static List<FolderNode> MapStructure(List<ProyectoCli.Compiler.StructureElementNode> elements)
+    {
+        var folders = new List<FolderNode>();
+        foreach (var element in elements)
+        {
+            if (element is ProyectoCli.Compiler.FolderNode astFolder)
+            {
+                var folder = new FolderNode { Name = astFolder.Name };
+                foreach (var child in astFolder.Children)
+                {
+                    if (child is ProyectoCli.Compiler.FileNode astFile)
+                        folder.Files.Add(astFile.Name);
+                    else if (child is ProyectoCli.Compiler.FolderNode)
+                        folder.SubFolders.AddRange(MapStructure(new List<ProyectoCli.Compiler.StructureElementNode> { child }));
+                }
+                folders.Add(folder);
+            }
+        }
+        return folders;
     }
 }
 
-// ─────────────────────────────────────────────────────────────────────
-//  Parser SCF interno — cubre el subset del DSL documentado.
-//  Cuando el Lexer/Parser del equipo estén listos, este bloque
-//  se reemplaza por la llamada a sus clases.
-// ─────────────────────────────────────────────────────────────────────
+
 
 internal static class ScfParser
 {
@@ -98,19 +116,19 @@ internal static class ScfParser
     {
         var config = new ProjectConfig();
 
-        // ── Nombre del proyecto ──────────────────────────────────────
+        
         var projectMatch = Regex.Match(source, @"project\s+""([^""]+)""");
         if (!projectMatch.Success)
             throw new Exception($"[Error sintáctico] Se esperaba 'project \"Nombre\"' en '{fileName}'");
         config.Name = projectMatch.Groups[1].Value;
 
-        // ── Bloque raíz ─────────────────────────────────────────────
+       
         int braceOpen = source.IndexOf('{');
         if (braceOpen < 0)
             throw new Exception("[Error sintáctico] Se esperaba '{' después de 'project'");
         string body = ExtractBlock(source, braceOpen);
 
-        // ── type ────────────────────────────────────────────────────
+       
         var typeMatch = Regex.Match(body, @"\btype\s*:\s*(\w+)");
         if (typeMatch.Success)
         {
@@ -120,12 +138,12 @@ internal static class ScfParser
             config.Type = t;
         }
 
-        // ── version ─────────────────────────────────────────────────
+        
         var verMatch = Regex.Match(body, @"\bversion\s*:\s*""([^""]+)""");
         if (verMatch.Success)
             config.Version = verMatch.Groups[1].Value;
 
-        // ── service (port / docker) ─────────────────────────────────
+        
         var serviceMatch = Regex.Match(body, @"\bservice\s*\{([^}]*)\}", RegexOptions.Singleline);
         if (serviceMatch.Success)
         {
@@ -144,7 +162,7 @@ internal static class ScfParser
                 config.Docker = dockerMatch.Groups[1].Value == "true";
         }
 
-        // ── dependencies ────────────────────────────────────────────
+        
         var depsMatch = Regex.Match(body, @"\bdependencies\s*\{([^}]*)\}", RegexOptions.Singleline);
         if (depsMatch.Success)
         {
@@ -153,7 +171,7 @@ internal static class ScfParser
                 config.Dependencies.Add((dep.Groups[1].Value, dep.Groups[2].Value));
         }
 
-        // ── structure ───────────────────────────────────────────────
+        
         var structMatch = Regex.Match(body, @"\bstructure\s*\{", RegexOptions.Singleline);
         if (structMatch.Success)
         {

@@ -4,7 +4,6 @@ namespace ProyectoCli.Commands;
 
 public static class TemplatesCommand
 {
-    // Catálogo de plantillas disponibles con su información detallada
     private static readonly List<PlantillaInfo> Plantillas =
     [
         new PlantillaInfo(
@@ -64,7 +63,6 @@ public static class TemplatesCommand
 
     private static void Run(bool list, string? info)
     {
-        // Si no se pasó ninguna opción, mostrar ayuda rápida
         if (!list && string.IsNullOrEmpty(info))
         {
             Console.WriteLine("Uso:");
@@ -75,21 +73,18 @@ public static class TemplatesCommand
             return;
         }
 
-        // Mostrar info detallada de un stack en particular
         if (!string.IsNullOrEmpty(info))
         {
             MostrarDetalle(info.ToLower().Trim());
             return;
         }
 
-        // Listar todos los stacks
         if (list)
         {
             MostrarLista();
         }
     }
 
-    // Muestra la tabla general con todos los stacks
     private static void MostrarLista()
     {
         Console.WriteLine();
@@ -119,7 +114,6 @@ public static class TemplatesCommand
         Console.WriteLine();
     }
 
-    // Muestra los detalles completos de un stack específico
     private static void MostrarDetalle(string nombre)
     {
         var plantilla = Plantillas.FirstOrDefault(p => p.Nombre == nombre);
@@ -172,7 +166,6 @@ public static class TemplatesCommand
     }
 }
 
-// Modelo que representa la información de cada plantilla
 internal record PlantillaInfo(
     string Nombre,
     string Tecnologias,
