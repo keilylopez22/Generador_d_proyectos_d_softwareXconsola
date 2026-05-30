@@ -1,0 +1,17 @@
+project "miapp" {
+    type: react
+    version: "1.0"
+
+    dependencies {}
+
+    structure {
+        folder "components" {
+            file "Header.jsx"
+        }
+    }
+
+    service {
+        port: 3000
+        docker: true
+    }
+}

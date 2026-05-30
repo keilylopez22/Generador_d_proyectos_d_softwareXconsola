@@ -20,7 +20,7 @@ public static class TemplatesCommand
             "react",
             "React 18, Bootstrap 5, Node.js",
             "Frontend SPA con componentes reutilizables y estilos modernos",
-            ["src/App.jsx", "src/index.jsx", "public/index.html", "package.json"],
+            ["src/App.jsx", "src/main.jsx", "index.html", "package.json", "vite.config.js"],
             ["src/", "public/", "src/components/"],
             3000,
             "Shingeki_nK build mi_frontend.scf --output ./mi-frontend"

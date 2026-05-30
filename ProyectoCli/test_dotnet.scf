@@ -1,0 +1,13 @@
+project "miapi" {
+    type: dotnet
+    version: "1.0"
+
+    dependencies {}
+
+    structure {}
+
+    service {
+        port: 5000
+        docker: false
+    }
+}

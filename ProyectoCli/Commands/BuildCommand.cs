@@ -69,6 +69,11 @@ public static class BuildCommand
                     config.Dependencies.Add((dep.Key, dep.Value));
                 }
             }
+
+            if (ast.Structure != null)
+            {
+                config.Folders = MapFolders(ast.Structure.Elements);
+            }
         }
         catch (Exception ex)
         {
@@ -80,6 +85,27 @@ public static class BuildCommand
 
         // ── Fase 4: Generación de Código ────────────────────────────
         CodeGenerator.Generate(config, destino);
+        // ── Convierte el AST de estructura al modelo que usa CodeGenerator ──
+        private static List<FolderNode> MapFolders(List<ProyectoCli.Compiler.StructureElementNode> elements)
+        {
+            var result = new List<FolderNode>();
+            foreach (var element in elements)
+            {
+                if (element is ProyectoCli.Compiler.FolderNode astFolder)
+                {
+                    var node = new FolderNode { Name = astFolder.Name };
+                    foreach (var child in astFolder.Children)
+                    {
+                        if (child is ProyectoCli.Compiler.FileNode fileNode)
+                            node.Files.Add(fileNode.Name);
+                        else if (child is ProyectoCli.Compiler.FolderNode)
+                            node.SubFolders.AddRange(MapFolders(new List<ProyectoCli.Compiler.StructureElementNode> { child }));
+                    }
+                    result.Add(node);
+                }
+            }
+            return result;
+        }
     }
 }
 

@@ -3,20 +3,8 @@ using System.Text.RegularExpressions;
 
 namespace ProyectoCli;
 
-/// <summary>
-/// Fase 4 del compilador: Generación de Código.
-/// Recibe el AST validado (ProjectConfig) y emite en disco:
-///   - La estructura de carpetas y archivos base declarados en <structure>
-///   - Archivos de dependencias según el stack (requirements.txt / package.json / .csproj)
-///   - Dockerfile y docker-compose.yml si docker: true
-///   - Un archivo de arranque principal según el stack
-/// </summary>
 public static class CodeGenerator
 {
-    // ─────────────────────────────────────────────────────────────────
-    //  Punto de entrada
-    // ─────────────────────────────────────────────────────────────────
-
     public static void Generate(ProjectConfig config, string outputDir)
     {
         string root = Path.Combine(outputDir, SanitizeName(config.Name));
@@ -27,27 +15,20 @@ public static class CodeGenerator
         Console.ResetColor();
         Console.WriteLine();
 
-        // 1. Crear raíz del proyecto
         CreateDir(root);
 
-        // 2. Estructura declarada en <structure>
         foreach (var folder in config.Folders)
             GenerateFolder(root, folder);
 
-        // 3. Archivos de dependencias según stack
         GenerateDependencyFile(config, root);
-
-        // 4. Archivo principal de arranque
         GenerateEntryPoint(config, root);
 
-        // 5. Docker
         if (config.Docker)
         {
             GenerateDockerfile(config, root);
             GenerateDockerCompose(config, root);
         }
 
-        // ─── Resumen ───
         Console.WriteLine();
         Console.ForegroundColor = ConsoleColor.Green;
         Console.WriteLine("  Proyecto generado exitosamente.");
@@ -66,10 +47,6 @@ public static class CodeGenerator
             Console.ResetColor();
         }
     }
-
-    // ─────────────────────────────────────────────────────────────────
-    //  Estructura de carpetas / archivos declarados en .scf
-    // ─────────────────────────────────────────────────────────────────
 
     private static void GenerateFolder(string parent, FolderNode folder)
     {
@@ -90,9 +67,6 @@ public static class CodeGenerator
         WriteFile(path, content);
     }
 
-    /// <summary>
-    /// Genera contenido base mínimo para un archivo según su extensión.
-    /// </summary>
     private static string BuildFileContent(string fileName, string folderHint)
     {
         string ext = Path.GetExtension(fileName).ToLowerInvariant();
@@ -115,10 +89,6 @@ public static class CodeGenerator
         };
     }
 
-    // ─────────────────────────────────────────────────────────────────
-    //  Archivos de dependencias según stack
-    // ─────────────────────────────────────────────────────────────────
-
     private static void GenerateDependencyFile(ProjectConfig config, string root)
     {
         switch (config.Type)
@@ -131,9 +101,6 @@ public static class CodeGenerator
                 break;
             case "dotnet":
                 GenerateCsproj(config, root);
-                break;
-            case "docker":
-                // Solo Docker; no hay gestor de paquetes de aplicación
                 break;
         }
     }
@@ -148,7 +115,6 @@ public static class CodeGenerator
 
         foreach (var (pkg, ver) in config.Dependencies)
         {
-            // Evitar duplicados con los predeterminados
             if (pkg is "fastapi" or "uvicorn" or "sqlalchemy") continue;
             string line = string.IsNullOrEmpty(ver) || ver == "latest" ? pkg : $"{pkg}>={ver.TrimStart('^', '~')}";
             sb.AppendLine(line);
@@ -174,8 +140,8 @@ public static class CodeGenerator
 
         var devDeps = new Dictionary<string, string>
         {
-            ["vite"]                  = "^5.2.0",
-            ["@vitejs/plugin-react"]  = "^4.2.0"
+            ["vite"]                 = "^5.2.0",
+            ["@vitejs/plugin-react"] = "^4.2.0"
         };
 
         string depsJson    = string.Join(",\n", deps.Select(kv    => $"    \"{kv.Key}\": \"{kv.Value}\""));
@@ -214,11 +180,11 @@ public static class CodeGenerator
     private static void GenerateCsproj(ProjectConfig config, string root)
     {
         var pkgRefs = new StringBuilder();
-        pkgRefs.AppendLine("    <PackageReference Include=\"Microsoft.AspNetCore.OpenApi\" Version=\"8.0.0\" />");
+        pkgRefs.AppendLine("    <PackageReference Include=\"Swashbuckle.AspNetCore\" Version=\"6.5.0\" />");
 
         foreach (var (pkg, ver) in config.Dependencies)
         {
-            if (pkg == "Microsoft.AspNetCore.OpenApi") continue;
+            if (pkg == "Swashbuckle.AspNetCore") continue;
             string v = string.IsNullOrEmpty(ver) || ver == "latest" ? "*" : ver.TrimStart('^', '~');
             pkgRefs.AppendLine($"    <PackageReference Include=\"{pkg}\" Version=\"{v}\" />");
         }
@@ -239,32 +205,22 @@ public static class CodeGenerator
         WriteFile(Path.Combine(root, $"{ToPascalCase(config.Name)}.csproj"), csproj);
     }
 
-    // ─────────────────────────────────────────────────────────────────
-    //  Archivo de arranque principal (entry point)
-    // ─────────────────────────────────────────────────────────────────
-
     private static void GenerateEntryPoint(ProjectConfig config, string root)
     {
         switch (config.Type)
         {
             case "fastapi":
-                // Buscar si el usuario declaró src/main.py; si no, crear en raíz
                 string pyPath = FindOrDefault(root, "main.py", root);
-                if (!File.Exists(pyPath))
-                    WriteFile(pyPath, BuildFastapiMain(config));
-                else
-                    // Enriquecer el archivo vacío que generamos antes
-                    WriteFile(pyPath, BuildFastapiMain(config));
+                WriteFile(pyPath, BuildFastapiMain(config));
                 break;
 
             case "react":
                 string srcDir = Path.Combine(root, "src");
                 CreateDir(srcDir);
                 WriteFile(Path.Combine(srcDir, "App.jsx"), BuildReactApp(config));
-                WriteFile(Path.Combine(srcDir, "index.jsx"), BuildReactIndex());
-                WriteFile(Path.Combine(root, "public", "index.html"), BuildReactHtml(config));
+                WriteFile(Path.Combine(srcDir, "main.jsx"), BuildReactIndex());
                 CreateDir(Path.Combine(root, "public"));
-                WriteFile(Path.Combine(root, "public", "index.html"), BuildReactHtml(config));
+                WriteFile(Path.Combine(root, "index.html"), BuildReactHtml(config));
                 break;
 
             case "dotnet":
@@ -272,31 +228,24 @@ public static class CodeGenerator
                 if (!File.Exists(progPath))
                     WriteFile(progPath, BuildDotnetMain(config));
                 break;
-
-            case "docker":
-                // Solo Dockerfile; no hay entry point de app
-                break;
         }
     }
 
-    private static string BuildFastapiMain(ProjectConfig config)
-    {
-        return
-"# main.py — generado por Shingeki_nK\n" +
-"from fastapi import FastAPI\n" +
-"\n" +
-$"app = FastAPI(title=\"{config.Name}\", version=\"{config.Version}\")\n" +
-"\n" +
-"\n" +
-"@app.get(\"/\")\n" +
-"def root():\n" +
-$"    return {{\"message\": \"Hola desde {config.Name}\"}}\n" +
-"\n" +
-"\n" +
-"if __name__ == \"__main__\":\n" +
-"    import uvicorn\n" +
-$"    uvicorn.run(\"main:app\", host=\"0.0.0.0\", port={config.Port}, reload=True)\n";
-    }
+    private static string BuildFastapiMain(ProjectConfig config) =>
+        "# main.py — generado por Shingeki_nK\n" +
+        "from fastapi import FastAPI\n" +
+        "\n" +
+        $"app = FastAPI(title=\"{config.Name}\", version=\"{config.Version}\")\n" +
+        "\n" +
+        "\n" +
+        "@app.get(\"/\")\n" +
+        "def root():\n" +
+        $"    return {{\"message\": \"Hola desde {config.Name}\"}}\n" +
+        "\n" +
+        "\n" +
+        "if __name__ == \"__main__\":\n" +
+        "    import uvicorn\n" +
+        $"    uvicorn.run(\"main:app\", host=\"0.0.0.0\", port={config.Port}, reload=True)\n";
 
     private static string BuildReactApp(ProjectConfig config) =>
         $@"// App.jsx — generado por Shingeki_nK
@@ -314,7 +263,7 @@ export default function App() {{
 ";
 
     private static string BuildReactIndex() =>
-        @"// index.jsx — generado por Shingeki_nK
+        @"// main.jsx — generado por Shingeki_nK
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
@@ -336,6 +285,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
 </head>
 <body>
   <div id=""root""></div>
+  <script type=""module"" src=""/src/main.jsx""></script>
 </body>
 </html>
 ";
@@ -343,19 +293,17 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     private static string BuildDotnetMain(ProjectConfig config) =>
         $@"// Program.cs — generado por Shingeki_nK
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddOpenApi();
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
-app.MapOpenApi();
+app.UseSwagger();
+app.UseSwaggerUI();
 
 app.MapGet(""/"", () => new {{ message = ""Hola desde {config.Name}"", version = ""{config.Version}"" }});
 
 app.Run(""http://0.0.0.0:{config.Port}"");
 ";
-
-    // ─────────────────────────────────────────────────────────────────
-    //  Docker
-    // ─────────────────────────────────────────────────────────────────
 
     private static void GenerateDockerfile(ProjectConfig config, string root)
     {
@@ -370,41 +318,33 @@ app.Run(""http://0.0.0.0:{config.Port}"");
     }
 
     private static string BuildDockerfilePython(ProjectConfig c) =>
-        $@"# Dockerfile — generado por Shingeki_nK
-FROM python:3.12-slim
-
+        $@"FROM python:3.12-slim
 WORKDIR /app
-
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-
 COPY . .
-
 EXPOSE {c.Port}
-
 CMD [""uvicorn"", ""main:app"", ""--host"", ""0.0.0.0"", ""--port"", ""{c.Port}""]
 ";
 
     private static string BuildDockerfileReact(ProjectConfig c) =>
-"# Dockerfile — generado por Shingeki_nK\n" +
-"FROM node:20-alpine AS build\n" +
-"WORKDIR /app\n" +
-"COPY package*.json ./\n" +
-"RUN npm ci\n" +
-"COPY . .\n" +
-"RUN npm run build\n" +
-"\n" +
-"FROM nginx:alpine\n" +
-"COPY --from=build /app/dist /usr/share/nginx/html\n" +
-$"EXPOSE {c.Port}\n" +
-"CMD [\"nginx\", \"-g\", \"daemon off;\"]\n";
+        "FROM node:20-alpine AS build\n" +
+        "WORKDIR /app\n" +
+        "COPY package*.json ./\n" +
+        "RUN npm ci\n" +
+        "COPY . .\n" +
+        "RUN npm run build\n" +
+        "\n" +
+        "FROM nginx:alpine\n" +
+        "COPY --from=build /app/dist /usr/share/nginx/html\n" +
+        $"EXPOSE {c.Port}\n" +
+        "CMD [\"nginx\", \"-g\", \"daemon off;\"]\n";
 
     private static string BuildDockerfileDotnet(ProjectConfig c) =>
-        $@"# Dockerfile — generado por Shingeki_nK
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+        $@"FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 WORKDIR /src
 COPY . .
-RUN dotnet publish -c Release -o /app/publish
+RUN dotnet publish {ToPascalCase(c.Name)}.csproj -c Release -o /app/publish
 
 FROM mcr.microsoft.com/dotnet/aspnet:8.0
 WORKDIR /app
@@ -414,8 +354,7 @@ ENTRYPOINT [""dotnet"", ""{ToPascalCase(c.Name)}.dll""]
 ";
 
     private static string BuildDockerfileGeneric(ProjectConfig c) =>
-        $@"# Dockerfile — generado por Shingeki_nK
-FROM ubuntu:22.04
+        $@"FROM ubuntu:22.04
 WORKDIR /app
 COPY . .
 EXPOSE {c.Port}
@@ -425,8 +364,7 @@ CMD [""bash""]
     private static void GenerateDockerCompose(ProjectConfig config, string root)
     {
         string content =
-            $@"# docker-compose.yml — generado por Shingeki_nK
-version: ""3.9""
+            $@"version: ""3.9""
 
 services:
   {SanitizeName(config.Name)}:
@@ -439,10 +377,6 @@ services:
 ";
         WriteFile(Path.Combine(root, "docker-compose.yml"), content);
     }
-
-    // ─────────────────────────────────────────────────────────────────
-    //  Helpers de I/O
-    // ─────────────────────────────────────────────────────────────────
 
     private static void CreateDir(string path)
     {
@@ -459,7 +393,7 @@ services:
         if (dir is not null && !Directory.Exists(dir))
             Directory.CreateDirectory(dir);
 
-        File.WriteAllText(path, content, Encoding.UTF8);
+       File.WriteAllText(path, content, new UTF8Encoding(false));
         Log("FILE", path, ConsoleColor.Green);
     }
 
@@ -488,10 +422,6 @@ services:
             Console.WriteLine($"{indent}{Path.GetFileName(f)}");
     }
 
-    // ─────────────────────────────────────────────────────────────────
-    //  Utilidades de strings
-    // ─────────────────────────────────────────────────────────────────
-
     private static string SanitizeName(string name) =>
         Regex.Replace(name.ToLower(), @"[^a-z0-9_\-]", "_");
 
@@ -502,10 +432,6 @@ services:
                               .Select(w => char.ToUpper(w[0]) + w[1..]));
     }
 }
-
-// ─────────────────────────────────────────────────────────────────────
-//  Modelo de datos (AST simplificado) que el generador recibe
-// ─────────────────────────────────────────────────────────────────────
 
 public class ProjectConfig
 {

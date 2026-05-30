@@ -1,0 +1,17 @@
+project "miapi" {
+    type: fastapi
+    version: "1.0"
+
+    dependencies {}
+
+    structure {
+        folder "src" {
+            file "models.py"
+        }
+    }
+
+    service {
+        port: 8000
+        docker: false
+    }
+}

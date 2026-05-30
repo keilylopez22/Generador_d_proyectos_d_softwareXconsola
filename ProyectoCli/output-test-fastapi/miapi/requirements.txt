@@ -1,0 +1,4 @@
+# requirements.txt — generado por Shingeki_nK
+fastapi>=0.110.0
+uvicorn[standard]>=0.29.0
+sqlalchemy>=2.0.0
